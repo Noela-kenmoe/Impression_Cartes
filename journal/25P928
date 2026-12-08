@@ -1,4 +1,4 @@
-# PREMIER PANNE AVEC NkRef
+# PREMIERE PANNE AVEC NkRef
 ## Problème rencontré lors de la compilation de NkRef :
 Le compilateur x86_64-w64-mingw32-clang.exe (toolchain clang-mingw de NKCode) échoue immédiatement au démarrage avec l'erreur 0xC0000139
 (STATUS_ENTRYPOINT_NOT_FOUND).
