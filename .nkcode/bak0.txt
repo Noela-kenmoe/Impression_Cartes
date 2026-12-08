@@ -1,0 +1,53 @@
+# AUTEUR : TEUGUIA TADJUIDJE Rodolf Séderis — Rihen
+# =============================================================================
+# NkRef.jenga : l'espace Jenga du dépôt de départ de NkRef (projet de décembre, AN 2).
+#
+# NkRef se construit contre le kit NKCanvasReseau publié (fenêtre, dessin 2D, interface, images, fichiers), avec le
+# compilateur de NKCode. Le kit se décompresse dans Kits/ : tu obtiens Kits/NKCanvasReseau/. Voir le README.
+# Les chemins partent de %{wks.location} (le dossier de ce fichier).
+# =============================================================================
+from Jenga import *
+from Jenga.GlobalToolchains import RegisterJengaGlobalToolchains
+
+kitpaths("Kits")
+loadkit("NKCanvasReseau")
+
+with workspace("NkRef"):
+    RegisterJengaGlobalToolchains()
+    configurations(["Debug", "Release"])
+    targetoses([TargetOS.WINDOWS, TargetOS.LINUX])
+    targetarchs([TargetArch.X86_64])
+    startproject("NkRef")
+
+    with project("NkRef"):
+        windowedapp()
+        language("C++")
+        cppdialect("C++17")
+        location("%{wks.location}")
+        # Le motif part du dossier du projet (location, ici %{wks.location}) : Jenga ne développe pas %{wks.location}
+        # dans un motif à « ** » (le motif ne trouve alors aucun fichier, et la construction se dit réussie à vide).
+        files(["src/**.cpp"])
+        includedirs(["%{wks.location}/src"])
+        warnings("Default")
+        objdir("%{wks.location}/Build/Obj/%{cfg.buildcfg}-%{cfg.system}/%{prj.name}")
+        targetdir("%{wks.location}/Build/Bin/%{cfg.buildcfg}-%{cfg.system}/%{prj.name}")
+        usenkcanvasreseau()
+        apppublisher("Rihen Universe")
+        appversion("0.3.1")
+
+        with filter("system:Windows"):
+            usetoolchain("")
+            defines(["WIN32_LEAN_AND_MEAN", "_UNICODE", "UNICODE"])
+
+        with filter("system:Linux"):
+            usetoolchain("clang-native")
+
+        with filter("config:Debug"):
+            defines(["_DEBUG"])
+            optimize("Off")
+            symbols(True)
+
+        with filter("config:Release"):
+            defines(["NDEBUG"])
+            optimize("Speed")
+            symbols(False)

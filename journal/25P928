@@ -1,0 +1,70 @@
+# PREMIER PANNE AVEC NkRef
+## Problème rencontré lors de la compilation de NkRef :
+Le compilateur x86_64-w64-mingw32-clang.exe (toolchain clang-mingw de NKCode) échoue immédiatement au démarrage avec l'erreur 0xC0000139
+(STATUS_ENTRYPOINT_NOT_FOUND).
+
+## La cause :
+Un conflit de DLL dans la variable d'environnement du path entre  deux installations de MinGW présentes sur la machine (NKCode\tools\compilers\llvm-mingw\bin et C:\msys64\ucrt64\bin), qui fournissent chacune une version différente de libwinpthread-1.dll.
+Le message d'erreur est le suivant : 
+## Solution 
+Plusieurs démarche ont été utilisées pour ressoudre cette panne :
+- Isoler temporairement le Path dans la session powershelle avectuelle avec la commande :
+```
+$env:Path = "C:\Users\NOELA\Desktop\NKCode\tools\compilers\llvm-mingw\bin; C:\Windows\System32;C:\Windows"
+```
+puis je relance la compilation avec jenga build mais l'erreur persiste 
+- Compiler en utilisant une autre compilateur en utilisant la commande  :
+```
+C:\Users\NOELA\Desktop\NKCode\tools\jenga.cmd build --config Debug --toolchain msys2-ucrt64-clang
+```
+- Pour resoudre définitivement ce problème, j'ai retéléchargé le fichier zip contenant l'archive de NKCode que j'ai décompressé dans un dosssier hors du bureau
+puis j'ai tapé ces lignes de commande pour ajouter ces compilateurs au PATH :
+```
+$env:Path = "C:\NKCode\tools\compilers\llvm-mingw\bin, puis relance jenga build;$env:Path"
+```
+Ensuite je relance la compilation avec **jenga build** et le resultat est le suivant :
+```
+C:\Users\NOELA\Desktop\Impression_Cartesm  jenga build
+
+╔══════════════════════════════════════════════════════════════════╗
+║                                                                  ║
+║                ██╗███████╗███╗   ██╗ ██████╗  █████╗             ║
+║                ██║██╔════╝████╗  ██║██╔════╝ ██╔══██╗            ║
+║                ██║█████╗  ██╔██╗ ██║██║  ███╗███████║            ║
+║           ██   ██║██╔══╝  ██║╚██╗██║██║   ██║██╔══██║            ║
+║           ╚█████╔╝███████╗██║ ╚████║╚██████╔╝██║  ██║            ║
+║            ╚════╝ ╚══════╝╚═╝  ╚═══╝ ╚═════╝ ╚═╝  ╚═╝            ║
+║                                                                  ║
+║             Multi-platform C/C++ Build System v2.12.0             ║
+║                                                                  ║
+╚══════════════════════════════════════════════════════════════════╝
+
+Loading workspace...
+
+Configuration: Debug
+Target:        Windows x86_64
+Toolchain:     clang-mingw
+
+Build Order (1 projects):
+  1. NkRef [WINDOWED_APP]
+
+
+╔══════════════════════════════════════════════════════════════════════════════════════════════╗
+║  Project: NkRef                                                          Kind: WINDOWED_APP  ║
+╚══════════════════════════════════════════════════════════════════════════════════════════════╝
+
+ℹ Found 1 source file(s)
+✓ All files up to date
+
+┌──────────────────────────────────────────────────────────────────────────────────────────────┐
+│  ✓ Build Successful                                                             Time: 0.22s  │
+└──────────────────────────────────────────────────────────────────────────────────────────────┘
+
+════════════════════════════════════════════════════════════════════════════════
+                                BUILD COMPLETED
+════════════════════════════════════════════════════════════════════════════════
+Projects Built:  1/1
+Time:           0.22s
+Status:         ✓ SUCCESS
+════════════════════════════════════════════════════════════════════════════════
+```

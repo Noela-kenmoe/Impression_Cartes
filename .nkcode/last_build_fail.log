@@ -1,0 +1,63 @@
+$ jenga build --target NkRef --config Debug --platform Windows-x86_64 --toolchain clang-mingw --jenga-file "C:/Users/NOELA/Desktop/Impression_Cartes/NkRef.jenga" --verbose
+Loading workspace...
+[Loader] Loading workspace from C:\Users\NOELA\Desktop\Impression_Cartes\NkRef.jenga
+[Loader] Workspace 'NkRef' post-processed.
+
+Configuration: Debug
+Target:        Windows x86_64
+Toolchain:     clang-mingw
+
+Build Order (1 projects):
+  1. NkRef [WINDOWED_APP]
+
+
+╔══════════════════════════════════════════════════════════════════════════════════════════════╗
+║  Project: NkRef                                                          Kind: WINDOWED_APP  ║
+╚══════════════════════════════════════════════════════════════════════════════════════════════╝
+
+ℹ Found 1 source file(s)
+
+╔══════════════════════════════════════════════════════════════════════════════════════════════╗
+║                                 Compilation Error: main.cpp                                  ║
+╠══════════════════════════════════════════════════════════════════════════════════════════════╣
+║ Le compilateur s'est arrete sans rien ecrire. Code de retour : 0xC0000139                    ║
+║ (STATUS_ENTRYPOINT_NOT_FOUND).                                                               ║
+║ Ce code veut dire qu'il n'a PAS demarre : une DLL a ete trouvee, mais ce n'est pas la bonne  ║
+║ version (deux compilateurs se melangent dans le PATH).                                       ║
+║ Lancez Jenga depuis le terminal de ce compilateur, ou ajoutez son dossier au PATH, ou        ║
+║ choisissez une autre chaine : `jenga info` les liste, `--toolchain <nom>` en choisit une.    ║
+║ Commande :                                                                                   ║
+║ C:/Users/NOELA/Desktop/NKCode/tools/compilers/llvm-mingw/bin/x86_64-w64-mingw32-clang.exe -c ║
+║ -o                                                                                           ║
+║ 'C:\Users\NOELA\Desktop\Impression_Cartes\Build\Obj\Debug-Windows\NkRef\src_NkRef_main.obj'  ║
+║ -MMD -MF                                                                                     ║
+║ 'C:\Users\NOELA\Desktop\Impression_Cartes\Build\Obj\Debug-Windows\NkRef\src_NkRef_main.obj.d ║
+║ ' -MT                                                                                        ║
+║ 'C:\Users\NOELA\Desktop\Impression_Cartes\Build\Obj\Debug-Windows\NkRef\src_NkRef_main.obj'  ║
+║ '-IC:\Users\NOELA\Desktop\Impression_Cartes\src'                                             ║
+║ '-IC:\Users\NOELA\Desktop\Impression_Cartes\Kits\NKCanvasReseau\include'                     ║
+║ -DWIN32_LEAN_AND_MEAN -D_UNICODE -DUNICODE -D_DEBUG -g -O0 -std=c++17                        ║
+║ --target=x86_64-w64-windows-gnu                                                              ║
+║ 'C:\Users\NOELA\Desktop\Impression_Cartes\src\NkRef\main.cpp'                                ║
+╚══════════════════════════════════════════════════════════════════════════════════════════════╝
+
+✗ ✗ Compilation failed: C:\Users\NOELA\Desktop\Impression_Cartes\src\NkRef\main.cpp
+
+┌──────────────────────────────────────────────────────────────────────────────────────────────┐
+│  ✗ Build Failed                                                                 Time: 0.22s  │
+│ Errors: 1  | Failed files: 1                                                                 │
+└──────────────────────────────────────────────────────────────────────────────────────────────┘
+
+════════════════════════════════════════════════════════════════════════════════
+                                  BUILD FAILED                                  
+════════════════════════════════════════════════════════════════════════════════
+Projects Built:  0/1
+Failed:         1
+Errors:         1
+Time:           0.22s
+Status:         ✗ FAILURE
+════════════════════════════════════════════════════════════════════════════════
+
+Echecs (1) — a corriger :
+  ✗ NkRef
+
