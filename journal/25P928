@@ -136,3 +136,14 @@ Time:           0.22s
 Status:         ✓ SUCCESS
 ════════════════════════════════════════════════════════════════════════════════
 ```
+
+## 9 décembre 2026 — Installation et première compilation
+
+J’ai installé NKCode 1.7.1 et NKCanvasReseau 1.0.1 dans mon environnement local.
+J’ai cloné le dépôt de l’équipe, configuré Git avec mon adresse de commit
+olivieraustinmani@gmail.com, puis compilé NkRef avec Jenga en configuration
+Debug. La compilation s’est terminée avec succès et j’ai lancé NkRef.
+
+Cette vérification confirme que l’environnement de développement fonctionne
+sur ma machine. Prochaine étape : obtenir l’attribution de mon manque pour S2,
+puis écrire le test correspondant avant l’implémentation.
