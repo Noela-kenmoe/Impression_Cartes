@@ -1,5 +1,5 @@
 nksession/2
-active 4
+active 8
 ui 0 1
 B --verbose
 K clang-mingw
@@ -9,3 +9,7 @@ F 4 0 0 0 0 C:/Users/NOELA/Desktop/Impression_Cartes/EQUIPE.md
 F 0 0 0 0 0 C:/Users/NOELA/Desktop/Impression_Cartes/DECISIONS.md
 F 5 35 0 0 0 C:/Users/NOELA/Desktop/Impression_Cartes/docs/MANQUES.md
 F 16 97 0 0 0 C:/Users/NOELA/Desktop/Impression_Cartes/journal/25P928
+F 14 29 0 0 0 C:/Users/NOELA/Desktop/Impression_Cartes/src/NkRef/CardTemplate.h
+F 0 83 0 1 0 C:/Users/NOELA/Desktop/Impression_Cartes/src/NkRef/CardTemplate.cpp
+F 8 3 0 0 19 C:/Users/NOELA/Desktop/Impression_Cartes/src/NkRef/TestCardTemplate.cpp
+F 0 0 0 0 0 C:/Users/NOELA/Desktop/Impression_Cartes/src/NkRef/main.cpp
