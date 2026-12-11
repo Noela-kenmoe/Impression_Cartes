@@ -1,3 +1,4 @@
+// fichier CardTemplate.cpp pour tester l'affichage du gabarit sur une illustration
 #include "CardTemplate.h"
 
 void PlaceCardTemplate(CardTemplate& tpl, double x_mm, double y_mm) {
