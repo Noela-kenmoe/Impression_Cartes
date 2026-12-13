@@ -1,0 +1,6 @@
+importer une image :  minutes  secondes
+maniuler l'image afin de la preparée pour l'impression : zoom, rotation, dessin etc.. 1 minute 22 secondes 
+Manques pour l'impression des cartes
+- un bouton impression 
+- un gabarit pour pouvoir le poser sur une carte 
+- l'exportation de l'image en .pn
