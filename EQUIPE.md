@@ -25,8 +25,8 @@
 
 ---
 ##  REPARTITION DES TACHES SEMAINES 2
-- **NOELA** :**
-  - Implementation des test pour de gabarit de carte
+- **NOELA :**
+  - Implementation des tests pour de gabarit de carte
   - Rédaction et mise en place du script de non_regression de l'équipe (scripts\non_regression.ps1)pour automatiser la compilation et la vérification des tests.
 
 
