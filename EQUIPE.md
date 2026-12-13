@@ -24,5 +24,9 @@
   - Conversion exacte millimètres → pixels à 300 DPI (2480 × 3508 px en A4, 3508 × 4961 px en A3) et export hors écran via `NKImage` sans dépendre de la fenêtre ou du zoom.
 
 ---
+##  REPARTITION DES TACHES SEMAINES 2
+- **NOELA** :**
+  - Implementation des test pour de gabarit de carte
+  - Rédaction et mise en place du script de non_regression de l'équipe (scripts\non_regression.ps1)pour automatiser la compilation et la vérification des tests.
 
 
