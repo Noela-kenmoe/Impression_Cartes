@@ -26,3 +26,12 @@ Méthode : tests/mesurer-demarrage.ps1, trois lancements cachés de 30 images. L
 | Après | 1 | 2954 | 131.6 |
 | Après | 2 | 2110 | 131.66 |
 | Après | 3 | 1913 | 121.58 |
+
+## Prise en main personnelle d’Austin
+
+Sur Windows, la compilation Debug et le lancement ont réussi.
+Le collage d’un fichier depuis l’Explorateur n’a pas donné d’ajout visible.
+Le glisser dans NkRef a permis l’ajout, puis le déplacement et le zoom.
+Le temps de cette action et le nombre de gestes n’ont pas été mesurés.
+Pour une prochaine séance, noter le fichier utilisé, le début, la fin,
+les gestes et les hésitations avec l’accord de l’artiste.
