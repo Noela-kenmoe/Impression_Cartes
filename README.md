@@ -103,3 +103,17 @@ NK_AGENT_EXIT=30 ./Build/Bin/Debug-Windows/NkRef/NkRef.exe
 - Le compilateur : celui de **NKCode 1.7.1**.
 - NkRef : la version 0.3.1 (<https://github.com/Rihen-Universe/NkRef-Releases>), plus les corrections qui ont suivi
   (une planche glissée dans la fenêtre s'ouvre) et le retrait de la bibliothèque standard.
+
+## Contribution proposée : ajout d’une image depuis un dossier
+
+Dans NkRef, faites un clic droit puis choisissez Ajouter une image.
+Sélectionnez le fichier dans la fenêtre de choix. Ctrl+Z annule le dernier
+ajout par ce sélecteur et Ctrl+Maj+Z le rétablit.
+
+Après la compilation Debug, lancez depuis PowerShell
+    .\tests\verifier-tout.ps1
+
+Le script vérifie l’ajout, l’annulation, le rétablissement et la lecture
+d’une planche NKRF v1. Le choix dans la fenêtre native reste à essayer
+manuellement. Les besoins et la répartition restent à confirmer avec
+l’artiste et Noela. Les observations disponibles sont dans docs/MANQUES.md.

@@ -715,6 +715,20 @@ int nkmain(const NkEntryState &state) {
 	// ── Les ACTIONS, partagées entre la souris et les crochets d'agent ──────
 	// (un seul chemin : le crochet appelle exactement ce que l'événement appelle)
 
+	// Historique du dernier ajout effectué par le sélecteur de fichier.
+	uint32 importId = 0;
+	bool importUndone = false;
+	usize importIndex = 0;
+	nkref::NkRefItem importItem;
+	NkTexture *importTexture = nullptr;
+	NkVector<uint8> importSource;
+	auto clearImportHistory = [&]() {
+		if (importTexture) alloc.Delete(importTexture);
+		importTexture = nullptr;
+		importSource.Clear();
+		importId = 0;
+		importUndone = false;
+	};
 	// Charge une image et la pose centrée sur `world`. Retourne l'index (-1 si échec).
 	auto addImageFromFile = [&](const char *path, const math::NkVec2f &world) -> int32 {
 		// Les OCTETS D'ABORD : c'est eux que le .nkref embarquera, intacts —
@@ -775,6 +789,59 @@ int nkmain(const NkEntryState &state) {
 		return (int32)board.items.Size() - 1;
 	};
 
+	// Le sélecteur et le crochet d'essai utilisent le même chargement.
+	auto importImage = [&](const char *path, const math::NkVec2f &world) {
+		const int32 index = addImageFromFile(path, world);
+		if (index < 0) return;
+		clearImportHistory();
+		importId = board.items[(usize)index].id;
+	};
+	auto chooseImage = [&](const math::NkVec2f &world) {
+		NkDialogResult res = NkDialogs::OpenFileDialog("*.*", "Ajouter une image");
+		if (res.confirmed && !res.path.Empty()) importImage(res.path.CStr(), world);
+	};
+	auto undoImport = [&]() {
+		if (!importId || importUndone) return;
+		for (usize i = 0; i < board.items.Size(); ++i) {
+			if (board.items[i].id != importId) continue;
+			importIndex = i;
+			importItem = board.items[i];
+			importItem.selected = false;
+			importTexture = textures[i];
+			importSource = traits::NkMove(sources[i]);
+			board.items.RemoveAt(i);
+			textures.RemoveAt(i);
+			sources.RemoveAt(i);
+			board.active = -1;
+			boardDirty = true;
+			importUndone = true;
+			NkPrintfSortie("[NkRef] import annule\n");
+			return;
+		}
+		clearImportHistory();
+	};
+	auto redoImport = [&]() {
+		if (!importId || !importUndone || !importTexture) return;
+		board.items.PushBack(importItem);
+		textures.PushBack(importTexture);
+		sources.PushBack(traits::NkMove(importSource));
+		// Retablir aussi la profondeur de l'image au moment de l'annulation.
+		for (usize i = board.items.Size() - 1; i > importIndex; --i) {
+			nkref::NkRefItem item = board.items[i - 1];
+			board.items[i - 1] = board.items[i];
+			board.items[i] = item;
+			NkTexture *texture = textures[i - 1];
+			textures[i - 1] = textures[i];
+			textures[i] = texture;
+			NkVector<uint8> src = traits::NkMove(sources[i - 1]);
+			sources[i - 1] = traits::NkMove(sources[i]);
+			sources[i] = traits::NkMove(src);
+		}
+		importTexture = nullptr;
+		importUndone = false;
+		boardDirty = true;
+		NkPrintfSortie("[NkRef] import retabli\n");
+	};
 	// Colle l'image du presse-papiers centrée sur `world`.
 	auto pasteClipboard = [&](const math::NkVec2f &world) {
 		NkClipboardImage clip;
@@ -1071,6 +1138,7 @@ int nkmain(const NkEntryState &state) {
 
 	// Vide la planche courante (textures comprises).
 	auto clearBoard = [&]() {
+		clearImportHistory();
 		for (usize i = 0; i < textures.Size(); ++i)
 			alloc.Delete(textures[i]);
 		textures.Clear();
@@ -1436,6 +1504,9 @@ int nkmain(const NkEntryState &state) {
 					reorderActive(true);
 				} else if (k == NkKey::NK_PAGE_DOWN) {
 					reorderActive(false);
+				} else if (k == NkKey::NK_Z && ctrl) {
+					if (kp->GetModifiers().shift) redoImport();
+					else undoImport();
 				} else if (k == NkKey::NK_V && ctrl) {
 					pasteClipboard(view.PixelToWorld(mousePix, vp));
 				} else if (k == NkKey::NK_C && ctrl) {
@@ -1519,6 +1590,15 @@ int nkmain(const NkEntryState &state) {
 		}
 
 		// ── Crochets d'agent : mêmes fonctions que la souris ────────────────
+		// Essai reproductible du chemin utilise apres le choix du fichier.
+		if (agentFrame == 2) {
+			if (const char *p = env::GetEnvVar("NK_AGENT_IMPORT_PATH"))
+				importImage(p, view.PixelToWorld({100.0f, 100.0f}, vp));
+		}
+		if (const char *history = env::GetEnvVar("NK_AGENT_IMPORT_HISTORY")) {
+			if (agentFrame == 4) undoImport();
+			if (agentFrame == 6 && history[0] != 'u') redoImport();
+		}
 		if (agent.panFrame > 0 && agentFrame == agent.panFrame)
 			view.PanByPixels(agent.panDx, agent.panDy);
 		if (agent.zoomFrame > 0 && agentFrame == agent.zoomFrame)
@@ -1781,6 +1861,11 @@ int nkmain(const NkEntryState &state) {
 				if (!recents.Empty() && nkgui::Button(gui, ctxSub == 2 ? "Recents  <" : "Recents  >"))
 					ctxSub = (ctxSub == 2) ? 0 : 2;
 				nkgui::Separator(gui);
+				if (nkgui::Button(gui, "Ajouter une image...")) {
+					ctxMenuOpen = false;
+					chooseImage(view.PixelToWorld(ctxMenuPix, vp));
+				}
+
 				if (nkgui::Button(gui, "Coller  (Ctrl+V)")) {
 					pasteClipboard(view.PixelToWorld(ctxMenuPix, vp));
 					ctxMenuOpen = false;
@@ -2308,6 +2393,7 @@ int nkmain(const NkEntryState &state) {
 		NkChrono::Sleep(8.0);
 	}
 
+	clearImportHistory();
 	// Libération des textures AVANT la mort du contexte GL (target vit encore).
 	for (usize i = 0; i < textures.Size(); ++i)
 		alloc.Delete(textures[i]);
