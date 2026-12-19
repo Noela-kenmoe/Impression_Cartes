@@ -15,7 +15,6 @@ Build/
 # Ce que NkRef écrit en tournant
 captures/
 nkref_recents.txt
-
-logs/
 .nkcode/
 pyrightconfig.json
+logs/
