@@ -60,8 +60,7 @@ try {
 
     Write-Host "[SUCCES] Non-regression et compatibilite NKRF v1 validees. " -ForegroundColor Green
     exit 0
-
-    }# --- Test d'annulation des gestes ---
+ # --- Test d'annulation des gestes ---
 $undoExe = Join-Path $PSScriptRoot "..\Build\TestNkRefUndo.exe"
 if (-not (Test-Path $undoExe)) {
     Write-Host "[ECHEC] Binaire introuvable : $undoExe" -ForegroundColor Red
@@ -73,6 +72,7 @@ if ($LASTEXITCODE -ne 0) {
     Write-Host "[ECHEC] Test d'annulation des gestes echoue (code $LASTEXITCODE)" -ForegroundColor Red
     exit $LASTEXITCODE
 }
+    }
 
 
 finally {
