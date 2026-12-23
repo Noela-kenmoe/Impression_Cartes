@@ -64,6 +64,7 @@
 #include "NKCore/Text/NkSortie.h"	 // (20/11/2026) NkPrintfSortie : la ligne du depot simule, sans libc
 
 #include "NkRef/Austin/ImportImage.h"
+#include "NkRef/Austin/PrintSheet.h"
 #include "NkRef/NkRefView.h"
 #include "NkRef/NkRefBoard.h"
 #include "NkRef/NkRefFile.h"
@@ -660,6 +661,8 @@ int nkmain(const NkEntryState &state) {
 	math::NkVec2f ctxMenuPix{0.0f, 0.0f};
 	int32 ctxSub = 0; // 0 aucun, 1 Fenêtre, 3 Image
 	bool settingsOpen = false;
+	bool printPreview = false;
+	austin::PrintSheet printSheet;
 	int32 settingsTab = 0; // 0 Préférences, 1 Couleurs, 2 Raccourcis
 	bool autoDownscale = true; // préférence réelle : plafond d'import 4096 px
 	// Largeurs relevees apres le test d'usage du 14/09 : "Nouvelle planche
@@ -1806,6 +1809,20 @@ int nkmain(const NkEntryState &state) {
 				if (!recents.Empty() && nkgui::Button(gui, ctxSub == 2 ? "Recents  <" : "Recents  >"))
 					ctxSub = (ctxSub == 2) ? 0 : 2;
 				nkgui::Separator(gui);
+				if (nkgui::Button(gui, "Apercu feuille A4")) {
+					printSheet.format = austin::PaperFormat::A4;
+					printPreview = true;
+					ctxMenuOpen = false;
+				}
+				if (nkgui::Button(gui, "Apercu feuille A3")) {
+					printSheet.format = austin::PaperFormat::A3;
+					printPreview = true;
+					ctxMenuOpen = false;
+				}
+				if (printPreview && nkgui::Button(gui, "Fermer apercu impression")) {
+					printPreview = false;
+					ctxMenuOpen = false;
+				}
 				if (nkgui::Button(gui, "Ajouter une image...")) {
 					ctxMenuOpen = false;
 					chooseImage(view.PixelToWorld(ctxMenuPix, vp));
@@ -2219,6 +2236,34 @@ int nkmain(const NkEntryState &state) {
 			}
 		}
 
+		// Aperçu schématique du placement des cartes, en coordonnées de feuille.
+		if (printPreview) {
+			const float32 scale = (vp.x * 0.65f / printSheet.Width() < vp.y * 0.75f / printSheet.Height())
+				? vp.x * 0.65f / printSheet.Width() : vp.y * 0.75f / printSheet.Height();
+			const float32 w = printSheet.Width() * scale, h = printSheet.Height() * scale;
+			const float32 x = (vp.x - w) * 0.5f, y = (vp.y - h) * 0.5f;
+			const NkColor2D paper{255, 255, 255, 255}, line{30, 60, 90, 255};
+			r.DrawFilledRect({x, y, w, h}, paper);
+			austin::PrintCard card;
+			card.copies = printSheet.Capacity(card);
+			for (int i = 0; i < card.copies; ++i) {
+				int page = 0;
+				austin::PrintRect trim{}, bleed{};
+				if (!printSheet.Place(card, i, page, trim, bleed)) continue;
+				const float32 l = x + trim.x * scale, t = y + trim.y * scale;
+				const float32 right = l + trim.width * scale, bottom = t + trim.height * scale;
+				r.DrawLine({l,t}, {right,t}, line, 1.5f);
+				r.DrawLine({right,t}, {right,bottom}, line, 1.5f);
+				r.DrawLine({right,bottom}, {l,bottom}, line, 1.5f);
+				r.DrawLine({l,bottom}, {l,t}, line, 1.5f);
+                austin::PrintLine marks[8]{};
+                austin::CropMarks(trim, bleed, marks);
+                for (const auto &mark : marks) {
+                    r.DrawLine({x + mark.x1 * scale, y + mark.y1 * scale},
+                               {x + mark.x2 * scale, y + mark.y2 * scale}, line, 1.5f);
+                }
+			}
+		}
 		// Le panneau NKGui par-dessus le canevas (DEUX Submit, jamais un
 		// seul : dlOverlay porte popups/combos — piège documenté du pont).
 		if (hasGui) {
