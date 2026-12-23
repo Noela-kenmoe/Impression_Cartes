@@ -104,7 +104,13 @@ NK_AGENT_EXIT=30 ./Build/Bin/Debug-Windows/NkRef/NkRef.exe
 - NkRef : la version 0.3.1 (<https://github.com/Rihen-Universe/NkRef-Releases>), plus les corrections qui ont suivi
   (une planche glissée dans la fenêtre s'ouvre) et le retrait de la bibliothèque standard.
 
-## Contribution proposée : ajout d’une image depuis un dossier
+## Vérification de non-régression
+
+Depuis la racine du dépôt, lancez scripts/non_regression.ps1 dans PowerShell.
+Assurez-vous que Jenga, fourni avec NKCode 1.7.1, et clang++ sont disponibles.
+Ce script compile NkRef, compile chaque test C++, puis exécute toute la suite,
+y compris les vérifications d'import, d'annulation, de rétablissement et de
+compatibilité avec les planches NKRF version 1.
 
 Dans NkRef, faites un clic droit puis choisissez Ajouter une image.
 Sélectionnez le fichier dans la fenêtre de choix. Ctrl+Z annule le dernier

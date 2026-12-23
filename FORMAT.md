@@ -15,7 +15,7 @@ L’historique du dernier import existe uniquement pendant la session et
 n’est pas enregistré. Une planche rouverte conserve les images et les
 traits, mais ne récupère pas cet historique.
 
-Le script tests/verifier-import.ps1 vérifie la lecture et la réécriture
+Le script scripts/non_regression.ps1 vérifie la lecture et la réécriture
 d’une petite planche construite selon le format v1.
 ## Compatibilité et limites
 
@@ -26,5 +26,5 @@ Si ces réglages doivent être enregistrés, il faudra définir une version
 suivante et conserver un lecteur pour les fichiers version 1.
 
 Le test tests/TestNkrefCompare.cpp ouvre la planche ancienne fournie dans
-tests/Fixtures. Le test tests/verifier-import.ps1 vérifie aussi la lecture
+tests/Fixtures. Le test scripts/non_regression.ps1 vérifie aussi la lecture
 et la réécriture à l’identique d’une petite planche version 1.

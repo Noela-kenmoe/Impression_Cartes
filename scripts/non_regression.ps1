@@ -101,6 +101,7 @@ try {
             throw 'Signature NKRF invalide.'
         }
         if ([BitConverter]::ToUInt32($bytes,4) -ne 1) { throw 'Version NKRF inattendue.' }
+        if ([BitConverter]::ToUInt32($bytes,24) -ne $ExpectedCount) { throw 'Nombre images inattendu.' }
     }
 
     Invoke-NkRefSession $exePath @{ NK_AGENT_IMPORT_PATH = $pngPath; NK_AGENT_IMPORT_HISTORY = '1'; NK_AGENT_SAVEAS = ('10:' + $savedPath) }

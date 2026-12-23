@@ -14,7 +14,7 @@ rétablir le dernier import. La priorité du besoin et la fusion doivent être
 revues avec Noela après la séance avec l’artiste.
 ## Vérification de l’import proposé
 
-Le script tests/verifier-tout.ps1 a été exécuté sur Windows avec la
+Le script scripts/non_regression.ps1 a été exécuté sur Windows avec la
 configuration Debug. L’ajout, l’annulation, le rétablissement et la lecture
 de la planche NKRF v1 ont réussi. Le fichier v1 de référence est construit
 par le script à partir de la description de NkRefFile.h.
