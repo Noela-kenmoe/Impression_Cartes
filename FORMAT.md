@@ -17,3 +17,14 @@ traits, mais ne récupère pas cet historique.
 
 Le script tests/verifier-import.ps1 vérifie la lecture et la réécriture
 d’une petite planche construite selon le format v1.
+## Compatibilité et limites
+
+Les nouveaux calculs de placement et l’aperçu A4/A3 sont temporaires.
+La version reste 1 car aucun champ n’a été ajouté au fichier. Les réglages
+de gabarit et de feuille ne sont donc pas conservés à la réouverture.
+Si ces réglages doivent être enregistrés, il faudra définir une version
+suivante et conserver un lecteur pour les fichiers version 1.
+
+Le test tests/TestNkrefCompare.cpp ouvre la planche ancienne fournie dans
+tests/Fixtures. Le test tests/verifier-import.ps1 vérifie aussi la lecture
+et la réécriture à l’identique d’une petite planche version 1.

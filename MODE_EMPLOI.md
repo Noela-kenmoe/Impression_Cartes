@@ -10,3 +10,13 @@
 8. Ctrl+Z annule le dernier ajout par le sélecteur.
 9. Ctrl+Maj+Z rétablit cet ajout.
 10. Ctrl+S enregistre la planche et Ctrl+O en ouvre une.
+## Aperçu de feuille
+
+Ouvrez le menu du clic droit et choisissez Apercu feuille A4 ou
+Apercu feuille A3. Le schéma affiche les emplacements et les traits de
+coupe. Pour revenir à la planche, choisissez Fermer apercu impression
+dans le même menu. Cet aperçu ne produit pas encore de fichier PNG.
+
+Pour vérifier le projet sous Windows, lancez
+`./scripts/non_regression.ps1` depuis le dossier du dépôt avec Jenga
+et clang++ disponibles. La suite compile NkRef et lance les tests.

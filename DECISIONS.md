@@ -25,3 +25,16 @@ le crochet de test n’existe pas encore. Le sélecteur natif et la prise
 en main par l’artiste restent à vérifier manuellement.
 
 Relecture de Noela et validation des besoins : à effectuer avant fusion.
+## S3 — Intégration locale et limites
+
+La branche de travail contient les apports du gabarit de Noela et les
+calculs A4/A3 d’Austin. Les dimensions de la carte et du fond perdu sont
+converties en micromètres pour placer les exemplaires et tracer les repères.
+L’aperçu actuel montre une feuille schématique avec des cartes de même taille.
+Il ne constitue pas encore un export PNG et ne mémorise pas les réglages.
+
+Le test de l’import exerce l’ajout, l’annulation et le rétablissement.
+Le test des traits vérifie aussi l’annulation de gestes à plusieurs points.
+Le script de non-régression compile et exécute les tests de l’équipe.
+La relecture de la demande de fusion par Noela reste à obtenir avant
+la fusion de ces nouveaux changements dans main.
