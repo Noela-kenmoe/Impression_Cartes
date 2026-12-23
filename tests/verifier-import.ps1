@@ -66,6 +66,12 @@ try {
     if ([Convert]::ToBase64String($redoBytes, $sourceStart, $png.Length) -ne [Convert]::ToBase64String($png)) {
         throw 'Source retablie differente.'
     }
+    [IO.File]::Delete($savedPath)
+    Invoke-NkRefSession @{ NK_AGENT_DEPOT = ('2:100:100:' + $pngPath); NK_AGENT_IMPORT_HISTORY = 'undo'; NK_AGENT_SAVEAS = ('10:' + $savedPath) }
+    Assert-Board $savedPath 0
+    [IO.File]::Delete($savedPath)
+    Invoke-NkRefSession @{ NK_AGENT_DEPOT = ('2:100:100:' + $pngPath); NK_AGENT_IMPORT_HISTORY = 'redo'; NK_AGENT_SAVEAS = ('10:' + $savedPath) }
+    Assert-Board $savedPath 1
     Invoke-NkRefSession @{ NK_AGENT_OPEN = ('5:' + $oldPath); NK_AGENT_SAVEAS = ('12:' + $roundPath) }
     Assert-Board $roundPath 1
     if ([Convert]::ToBase64String([IO.File]::ReadAllBytes($oldPath)) -ne [Convert]::ToBase64String([IO.File]::ReadAllBytes($roundPath))) {

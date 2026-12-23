@@ -775,14 +775,14 @@ int nkmain(const NkEntryState &state) {
 		board.AddItem(world, w, h, NkString(path));
 		textures.PushBack(tex);
 		sources.PushBack(traits::NkMove(srcBytes));
+		importHistory.Record(board.items[board.items.Size() - 1].id);
 		boardDirty = true;
 		logger.Info("[NkRef] image posee : %s (%ux%u)", path, w, h);
 		return (int32)board.items.Size() - 1;
 	};
 
 	auto importImage = [&](const char *path, const math::NkVec2f &world) {
-		const int32 index = addImageFromFile(path, world);
-		if (index >= 0) importHistory.Record(board.items[(usize)index].id);
+		addImageFromFile(path, world);
 	};
 	auto chooseImage = [&](const math::NkVec2f &world) {
 		NkDialogResult res = NkDialogs::OpenFileDialog("*.*", "Ajouter une image");
@@ -790,6 +790,17 @@ int nkmain(const NkEntryState &state) {
 	};
 	auto undoImport = [&]() { importHistory.Undo(board, textures, sources, boardDirty); };
 	auto redoImport = [&]() { importHistory.Redo(board, textures, sources, boardDirty); };
+    // Le code virtuel Windows permet de reconnaitre Z sur AZERTY.
+    auto handleImportShortcut = [&](NkKey key, uint32 nativeKey, bool ctrl, bool shift) -> bool {
+        bool isZ = key == NkKey::NK_Z;
+#ifdef _WIN32
+        if (nativeKey != 0) isZ = nativeKey == 0x5A; // VK_Z
+#endif
+        if (!ctrl || !isZ) return false;
+        if (shift) redoImport();
+        else undoImport();
+        return true;
+    };
 	// Colle l'image du presse-papiers centrée sur `world`.
 	auto pasteClipboard = [&](const math::NkVec2f &world) {
 		NkClipboardImage clip;
@@ -828,6 +839,7 @@ int nkmain(const NkEntryState &state) {
 		textures.PushBack(tex);
 		sources.PushBack(traits::NkMove(srcBytes));
 		boardDirty = true;
+		importHistory.Record(board.items[board.items.Size() - 1].id);
 		logger.Info("[NkRef] collage presse-papiers : %ux%u", clip.width, clip.height);
 	};
 
@@ -1440,7 +1452,14 @@ int nkmain(const NkEntryState &state) {
 			if (auto *kp = ev->As<NkKeyPressEvent>()) {
 				const NkKey k = kp->GetKey();
 				const bool ctrl = kp->GetModifiers().ctrl;
-				if (k == NkKey::NK_DELETE) {
+                const auto &keyboard = events.GetInputState().keyboard;
+                const bool historyCtrl = ctrl || keyboard.IsKeyPressed(NkKey::NK_LCTRL) ||
+                                         keyboard.IsKeyPressed(NkKey::NK_RCTRL);
+                const bool historyShift = kp->GetModifiers().shift ||
+                    keyboard.IsKeyPressed(NkKey::NK_LSHIFT) || keyboard.IsKeyPressed(NkKey::NK_RSHIFT);
+                if (handleImportShortcut(k, kp->GetNativeKey(), historyCtrl, historyShift)) {
+                    // Raccourci traite.
+                } else if (k == NkKey::NK_DELETE) {
 					removeSelected();
 				} else if (k == NkKey::NK_X && board.HasSelection()) {
 					board.MirrorSelected(true);
@@ -1452,9 +1471,6 @@ int nkmain(const NkEntryState &state) {
 					reorderActive(true);
 				} else if (k == NkKey::NK_PAGE_DOWN) {
 					reorderActive(false);
-				} else if (k == NkKey::NK_Z && ctrl) {
-					if (kp->GetModifiers().shift) redoImport();
-					else undoImport();
 				} else if (k == NkKey::NK_V && ctrl) {
 					pasteClipboard(view.PixelToWorld(mousePix, vp));
 				} else if (k == NkKey::NK_C && ctrl) {
@@ -1544,8 +1560,9 @@ int nkmain(const NkEntryState &state) {
 				importImage(p, view.PixelToWorld({100.0f, 100.0f}, vp));
 		}
 		if (const char *history = env::GetEnvVar("NK_AGENT_IMPORT_HISTORY")) {
-			if (agentFrame == 4) undoImport();
-			if (agentFrame == 6 && history[0] != 'u') redoImport();
+			if (agentFrame == 4) handleImportShortcut(NkKey::NK_Z, 0x5A, true, false);
+            if (agentFrame == 6 && history[0] != 'u')
+                handleImportShortcut(NkKey::NK_W, 0x5A, true, true);
 		}
 		if (agent.panFrame > 0 && agentFrame == agent.panFrame)
 			view.PanByPixels(agent.panDx, agent.panDy);
@@ -1823,7 +1840,15 @@ int nkmain(const NkEntryState &state) {
 					printPreview = false;
 					ctxMenuOpen = false;
 				}
-				if (nkgui::Button(gui, "Ajouter une image...")) {
+				if (nkgui::Button(gui, "Annuler import (Ctrl+Z)")) {
+                    undoImport();
+                    ctxMenuOpen = false;
+                }
+                if (nkgui::Button(gui, "Retablir import (Ctrl+Maj+Z)")) {
+                    redoImport();
+                    ctxMenuOpen = false;
+                }
+                if (nkgui::Button(gui, "Ajouter une image...")) {
 					ctxMenuOpen = false;
 					chooseImage(view.PixelToWorld(ctxMenuPix, vp));
 				}
