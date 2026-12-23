@@ -2,7 +2,12 @@
 
 int main() {
     austin::PrintSheet sheet;
-    austin::PrintCard card;
+    CardTemplate templateCard;
+    templateCard.copies = 13;
+    austin::PrintCard card = austin::FromTemplate(templateCard);
+    if (card.width != 63500 || card.height != 88900 || card.copies != 13) return 10;
+    templateCard.trimW_mm = -1;
+    if (sheet.Capacity(austin::FromTemplate(templateCard)) != 0) return 11;
     card.copies = 13;
     if (sheet.Width() != 210000 || sheet.Height() != 297000 || sheet.Capacity(card) != 4) return 1;
     int page = -1;
