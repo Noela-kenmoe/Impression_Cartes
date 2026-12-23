@@ -17,4 +17,5 @@ captures/
 nkref_recents.txt
 .nkcode/
 pyrightconfig.json
+
 logs/
