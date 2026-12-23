@@ -107,19 +107,10 @@ NK_AGENT_EXIT=30 ./Build/Bin/Debug-Windows/NkRef/NkRef.exe
 ## Vérification de non-régression
 
 Depuis la racine du dépôt, lancez scripts/non_regression.ps1 dans PowerShell.
-Assurez-vous que Jenga, fourni avec NKCode 1.7.1, et clang++ sont disponibles.
-Ce script compile NkRef, compile chaque test C++, puis exécute toute la suite,
-y compris les vérifications d'import, d'annulation, de rétablissement et de
-compatibilité avec les planches NKRF version 1.
+Le script utilise Jenga et clang++ de NKCode 1.7.1 pour compiler NkRef, compiler
+les tests C++ et lancer toute la suite. Il vérifie aussi l’import, son annulation
+et son rétablissement, le glisser-déposer et la compatibilité NKRF v1.
 
-Dans NkRef, faites un clic droit puis choisissez Ajouter une image.
-Sélectionnez le fichier dans la fenêtre de choix. Ctrl+Z annule le dernier
-ajout par ce sélecteur et Ctrl+Maj+Z le rétablit.
-
-Après la compilation Debug, lancez depuis PowerShell
-    .\tests\verifier-tout.ps1
-
-Le script vérifie l’ajout, l’annulation, le rétablissement et la lecture
-d’une planche NKRF v1. Le choix dans la fenêtre native reste à essayer
-manuellement. Les besoins et la répartition restent à confirmer avec
-l’artiste et Noela. Les observations disponibles sont dans docs/MANQUES.md.
+La description des fichiers créés et des choix de l’équipe figure dans
+docs/ROLE_DES_FICHIERS.md. Ce registre précise quelles pièces soutiennent
+les jalons et lesquelles sont des aides d’organisation.
