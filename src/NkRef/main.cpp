@@ -2244,7 +2244,8 @@ int nkmain(const NkEntryState &state) {
 			const float32 x = (vp.x - w) * 0.5f, y = (vp.y - h) * 0.5f;
 			const NkColor2D paper{255, 255, 255, 255}, line{30, 60, 90, 255};
 			r.DrawFilledRect({x, y, w, h}, paper);
-			austin::PrintCard card;
+			CardTemplate templateCard;
+			austin::PrintCard card = austin::FromTemplate(templateCard);
 			card.copies = printSheet.Capacity(card);
 			for (int i = 0; i < card.copies; ++i) {
 				int page = 0;

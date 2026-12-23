@@ -1,5 +1,7 @@
 #pragma once
 
+#include "NkRef/CardTemplate.h"
+
 namespace austin {
 // Dimensions en micromètres. L'origine est le coin supérieur gauche de la feuille.
 struct PrintRect {
@@ -16,6 +18,7 @@ struct PrintCard {
     int bleed = 3000;
     int copies = 1;
 };
+PrintCard FromTemplate(const CardTemplate &card);
 enum class PaperFormat { A4, A3 };
 struct PrintSheet {
     PaperFormat format = PaperFormat::A4;

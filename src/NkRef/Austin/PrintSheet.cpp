@@ -2,6 +2,14 @@
 #include "NkRef/Austin/PrintSheet.h"
 
 namespace austin {
+PrintCard FromTemplate(const CardTemplate &card) {
+    // Limite les dimensions avant conversion en entiers.
+    if (!(card.trimW_mm > 0 && card.trimW_mm <= 1000 &&
+          card.trimH_mm > 0 && card.trimH_mm <= 1000 &&
+          card.bleed_mm >= 0 && card.bleed_mm <= 1000)) return {0, 0, 0, 0};
+    return {int(card.trimW_mm * 1000 + 0.5), int(card.trimH_mm * 1000 + 0.5),
+            int(card.bleed_mm * 1000 + 0.5), card.copies};
+}
 int PrintSheet::Width() const {
     return format == PaperFormat::A4 ? 210000 : 297000;
 }
