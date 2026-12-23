@@ -63,6 +63,8 @@
 #include "NKPlatform/NkEnv.h"		 // (20/11/2026) env::GetEnvVar : NK_AGENT_DEPOT, NK_FENETRE_CACHEE, NK_NKREF_MUTATION
 #include "NKCore/Text/NkSortie.h"	 // (20/11/2026) NkPrintfSortie : la ligne du depot simule, sans libc
 
+#include "NkRef/Austin/ImportImage.h"
+#include "NkRef/Austin/PrintSheet.h"
 #include "NkRef/NkRefView.h"
 #include "NkRef/NkRefBoard.h"
 #include "NkRef/NkRefFile.h"
@@ -659,6 +661,8 @@ int nkmain(const NkEntryState &state) {
 	math::NkVec2f ctxMenuPix{0.0f, 0.0f};
 	int32 ctxSub = 0; // 0 aucun, 1 Fenêtre, 3 Image
 	bool settingsOpen = false;
+	bool printPreview = false;
+	austin::PrintSheet printSheet;
 	int32 settingsTab = 0; // 0 Préférences, 1 Couleurs, 2 Raccourcis
 	bool autoDownscale = true; // préférence réelle : plafond d'import 4096 px
 	// Largeurs relevees apres le test d'usage du 14/09 : "Nouvelle planche
@@ -715,6 +719,7 @@ int nkmain(const NkEntryState &state) {
 	// ── Les ACTIONS, partagées entre la souris et les crochets d'agent ──────
 	// (un seul chemin : le crochet appelle exactement ce que l'événement appelle)
 
+	austin::ImportHistory importHistory;
 	// Charge une image et la pose centrée sur `world`. Retourne l'index (-1 si échec).
 	auto addImageFromFile = [&](const char *path, const math::NkVec2f &world) -> int32 {
 		// Les OCTETS D'ABORD : c'est eux que le .nkref embarquera, intacts —
@@ -770,11 +775,32 @@ int nkmain(const NkEntryState &state) {
 		board.AddItem(world, w, h, NkString(path));
 		textures.PushBack(tex);
 		sources.PushBack(traits::NkMove(srcBytes));
+		importHistory.Record(board.items[board.items.Size() - 1].id);
 		boardDirty = true;
 		logger.Info("[NkRef] image posee : %s (%ux%u)", path, w, h);
 		return (int32)board.items.Size() - 1;
 	};
 
+	auto importImage = [&](const char *path, const math::NkVec2f &world) {
+		addImageFromFile(path, world);
+	};
+	auto chooseImage = [&](const math::NkVec2f &world) {
+		NkDialogResult res = NkDialogs::OpenFileDialog("*.*", "Ajouter une image");
+		if (res.confirmed && !res.path.Empty()) importImage(res.path.CStr(), world);
+	};
+	auto undoImport = [&]() { importHistory.Undo(board, textures, sources, boardDirty); };
+	auto redoImport = [&]() { importHistory.Redo(board, textures, sources, boardDirty); };
+    // Le code virtuel Windows permet de reconnaitre Z sur AZERTY.
+    auto handleImportShortcut = [&](NkKey key, uint32 nativeKey, bool ctrl, bool shift) -> bool {
+        bool isZ = key == NkKey::NK_Z;
+#ifdef _WIN32
+        if (nativeKey != 0) isZ = nativeKey == 0x5A; // VK_Z
+#endif
+        if (!ctrl || !isZ) return false;
+        if (shift) redoImport();
+        else undoImport();
+        return true;
+    };
 	// Colle l'image du presse-papiers centrée sur `world`.
 	auto pasteClipboard = [&](const math::NkVec2f &world) {
 		NkClipboardImage clip;
@@ -813,6 +839,7 @@ int nkmain(const NkEntryState &state) {
 		textures.PushBack(tex);
 		sources.PushBack(traits::NkMove(srcBytes));
 		boardDirty = true;
+		importHistory.Record(board.items[board.items.Size() - 1].id);
 		logger.Info("[NkRef] collage presse-papiers : %ux%u", clip.width, clip.height);
 	};
 
@@ -1071,6 +1098,7 @@ int nkmain(const NkEntryState &state) {
 
 	// Vide la planche courante (textures comprises).
 	auto clearBoard = [&]() {
+		importHistory.Clear();
 		for (usize i = 0; i < textures.Size(); ++i)
 			alloc.Delete(textures[i]);
 		textures.Clear();
@@ -1424,7 +1452,14 @@ int nkmain(const NkEntryState &state) {
 			if (auto *kp = ev->As<NkKeyPressEvent>()) {
 				const NkKey k = kp->GetKey();
 				const bool ctrl = kp->GetModifiers().ctrl;
-				if (k == NkKey::NK_DELETE) {
+                const auto &keyboard = events.GetInputState().keyboard;
+                const bool historyCtrl = ctrl || keyboard.IsKeyPressed(NkKey::NK_LCTRL) ||
+                                         keyboard.IsKeyPressed(NkKey::NK_RCTRL);
+                const bool historyShift = kp->GetModifiers().shift ||
+                    keyboard.IsKeyPressed(NkKey::NK_LSHIFT) || keyboard.IsKeyPressed(NkKey::NK_RSHIFT);
+                if (handleImportShortcut(k, kp->GetNativeKey(), historyCtrl, historyShift)) {
+                    // Raccourci traite.
+                } else if (k == NkKey::NK_DELETE) {
 					removeSelected();
 				} else if (k == NkKey::NK_X && board.HasSelection()) {
 					board.MirrorSelected(true);
@@ -1519,6 +1554,16 @@ int nkmain(const NkEntryState &state) {
 		}
 
 		// ── Crochets d'agent : mêmes fonctions que la souris ────────────────
+		// Essai reproductible du chemin utilise apres le choix du fichier.
+		if (agentFrame == 2) {
+			if (const char *p = env::GetEnvVar("NK_AGENT_IMPORT_PATH"))
+				importImage(p, view.PixelToWorld({100.0f, 100.0f}, vp));
+		}
+		if (const char *history = env::GetEnvVar("NK_AGENT_IMPORT_HISTORY")) {
+			if (agentFrame == 4) handleImportShortcut(NkKey::NK_Z, 0x5A, true, false);
+            if (agentFrame == 6 && history[0] != 'u')
+                handleImportShortcut(NkKey::NK_W, 0x5A, true, true);
+		}
 		if (agent.panFrame > 0 && agentFrame == agent.panFrame)
 			view.PanByPixels(agent.panDx, agent.panDy);
 		if (agent.zoomFrame > 0 && agentFrame == agent.zoomFrame)
@@ -1781,6 +1826,33 @@ int nkmain(const NkEntryState &state) {
 				if (!recents.Empty() && nkgui::Button(gui, ctxSub == 2 ? "Recents  <" : "Recents  >"))
 					ctxSub = (ctxSub == 2) ? 0 : 2;
 				nkgui::Separator(gui);
+				if (nkgui::Button(gui, "Apercu feuille A4")) {
+					printSheet.format = austin::PaperFormat::A4;
+					printPreview = true;
+					ctxMenuOpen = false;
+				}
+				if (nkgui::Button(gui, "Apercu feuille A3")) {
+					printSheet.format = austin::PaperFormat::A3;
+					printPreview = true;
+					ctxMenuOpen = false;
+				}
+				if (printPreview && nkgui::Button(gui, "Fermer apercu impression")) {
+					printPreview = false;
+					ctxMenuOpen = false;
+				}
+				if (nkgui::Button(gui, "Annuler import (Ctrl+Z)")) {
+                    undoImport();
+                    ctxMenuOpen = false;
+                }
+                if (nkgui::Button(gui, "Retablir import (Ctrl+Maj+Z)")) {
+                    redoImport();
+                    ctxMenuOpen = false;
+                }
+                if (nkgui::Button(gui, "Ajouter une image...")) {
+					ctxMenuOpen = false;
+					chooseImage(view.PixelToWorld(ctxMenuPix, vp));
+				}
+
 				if (nkgui::Button(gui, "Coller  (Ctrl+V)")) {
 					pasteClipboard(view.PixelToWorld(ctxMenuPix, vp));
 					ctxMenuOpen = false;
@@ -2189,6 +2261,35 @@ int nkmain(const NkEntryState &state) {
 			}
 		}
 
+		// Aperçu schématique du placement des cartes, en coordonnées de feuille.
+		if (printPreview) {
+			const float32 scale = (vp.x * 0.65f / printSheet.Width() < vp.y * 0.75f / printSheet.Height())
+				? vp.x * 0.65f / printSheet.Width() : vp.y * 0.75f / printSheet.Height();
+			const float32 w = printSheet.Width() * scale, h = printSheet.Height() * scale;
+			const float32 x = (vp.x - w) * 0.5f, y = (vp.y - h) * 0.5f;
+			const NkColor2D paper{255, 255, 255, 255}, line{30, 60, 90, 255};
+			r.DrawFilledRect({x, y, w, h}, paper);
+			CardTemplate templateCard;
+			austin::PrintCard card = austin::FromTemplate(templateCard);
+			card.copies = printSheet.Capacity(card);
+			for (int i = 0; i < card.copies; ++i) {
+				int page = 0;
+				austin::PrintRect trim{}, bleed{};
+				if (!printSheet.Place(card, i, page, trim, bleed)) continue;
+				const float32 l = x + trim.x * scale, t = y + trim.y * scale;
+				const float32 right = l + trim.width * scale, bottom = t + trim.height * scale;
+				r.DrawLine({l,t}, {right,t}, line, 1.5f);
+				r.DrawLine({right,t}, {right,bottom}, line, 1.5f);
+				r.DrawLine({right,bottom}, {l,bottom}, line, 1.5f);
+				r.DrawLine({l,bottom}, {l,t}, line, 1.5f);
+                austin::PrintLine marks[8]{};
+                austin::CropMarks(trim, bleed, marks);
+                for (const auto &mark : marks) {
+                    r.DrawLine({x + mark.x1 * scale, y + mark.y1 * scale},
+                               {x + mark.x2 * scale, y + mark.y2 * scale}, line, 1.5f);
+                }
+			}
+		}
 		// Le panneau NKGui par-dessus le canevas (DEUX Submit, jamais un
 		// seul : dlOverlay porte popups/combos — piège documenté du pont).
 		if (hasGui) {
@@ -2308,6 +2409,7 @@ int nkmain(const NkEntryState &state) {
 		NkChrono::Sleep(8.0);
 	}
 
+	importHistory.Clear();
 	// Libération des textures AVANT la mort du contexte GL (target vit encore).
 	for (usize i = 0; i < textures.Size(); ++i)
 		alloc.Delete(textures[i]);
