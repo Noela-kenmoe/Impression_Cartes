@@ -1,11 +1,30 @@
 param(
-    [string]$Jenga = 'jenga',
+    [string]$Jenga,
     [string]$Compiler
 )
 $ErrorActionPreference = 'Stop'
 $root = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path
 $kit = Join-Path $root 'Kits/NKCanvasReseau'
 $lib = Join-Path $kit 'lib/Debug-Windows'
+
+if (-not $Jenga) {
+    $jengaCommand = Get-Command 'jenga.cmd' -ErrorAction SilentlyContinue
+    if ($jengaCommand) { $Jenga = $jengaCommand.Source }
+}
+if (-not $Jenga -and $env:NKCODE_TOOLS) {
+    $candidate = Join-Path $env:NKCODE_TOOLS 'jenga.cmd'
+    if (Test-Path -LiteralPath $candidate) { $Jenga = $candidate }
+}
+if (-not $Jenga) {
+    $parent = Split-Path -Parent $root
+    $candidates = @(Get-ChildItem -LiteralPath $parent -Directory -Filter 'NKCode*' -ErrorAction SilentlyContinue |
+        ForEach-Object { Join-Path $_.FullName 'NKCode/tools/jenga.cmd' } |
+        Where-Object { Test-Path -LiteralPath $_ })
+    if ($candidates.Count -eq 1) { $Jenga = $candidates[0] }
+}
+if (-not $Jenga) {
+    throw 'NKCode Jenga introuvable. Passez -Jenga avec le chemin complet vers NKCode\\tools\\jenga.cmd.'
+}
 
 if (-not $Compiler) {
     $jengaCommand = Get-Command $Jenga -ErrorAction SilentlyContinue
@@ -20,6 +39,8 @@ if (-not $Compiler) {
     if ($clang) { $Compiler = $clang.Source }
 }
 if (-not $Compiler) { throw 'clang++ introuvable. Passez son chemin avec -Compiler.' }
+$originalPath = $env:PATH
+$env:PATH = (Split-Path -Parent $Compiler) + ';' + $env:PATH
 
 Push-Location $root
 $testDir = Join-Path ([IO.Path]::GetTempPath()) ('nkref-tests-' + [guid]::NewGuid().ToString('N'))
@@ -134,6 +155,7 @@ try {
     Write-Output 'Réussite : import, annulation, rétablissement, glisser-déposer et NKRF v1.'
     Write-Output 'Tous les tests ont été compilés et exécutés par scripts/non_regression.ps1.'
 } finally {
+    $env:PATH = $originalPath
     Pop-Location
     if (Test-Path -LiteralPath $testDir) { Remove-Item -LiteralPath $testDir -Recurse -Force }
 }
