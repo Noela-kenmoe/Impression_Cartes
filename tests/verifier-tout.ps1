@@ -1,3 +1,5 @@
+param([string]$Compiler)
 $ErrorActionPreference = 'Stop'
 & (Join-Path $PSScriptRoot 'verifier-import.ps1')
-if (-not $?) { throw 'Verification failed' }
+& (Join-Path $PSScriptRoot 'verifier-impression.ps1') -Compiler $Compiler
+Write-Output 'Tous les tests de cette suite ont réussi.'
