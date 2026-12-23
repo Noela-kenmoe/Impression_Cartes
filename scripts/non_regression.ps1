@@ -44,7 +44,37 @@ try {
 
     Write-Host "`n[SUCCES] Aucune regression detectee : tous les tests sont passes ! " -ForegroundColor Green
     exit 0
+    
+    # --- Test de retrocompatibilite NKRF v1 ---
+    $compatExe = Join-Path $PSScriptRoot ".\Build\TestNkrefCompare.exe"
+    if (-not (Test-Path $compatExe)) {
+        Write-Host "[ECHEC] Binaire introuvable : $compatExe " -ForegroundColor Red
+        exit 1
+    }
+
+    & $compatExe
+    if ($LASTEXITCODE -ne 0) {
+        Write-Host "[ECHEC] Test de retrocompatibilite NKRF echoue (code $LASTEXITCODE) " -ForegroundColor Red
+        exit $LASTEXITCODE
+    }
+
+    Write-Host "[SUCCES] Non-regression et compatibilite NKRF v1 validees. " -ForegroundColor Green
+    exit 0
+ # --- Test d'annulation des gestes ---
+$undoExe = Join-Path $PSScriptRoot "..\Build\TestNkRefUndo.exe"
+if (-not (Test-Path $undoExe)) {
+    Write-Host "[ECHEC] Binaire introuvable : $undoExe" -ForegroundColor Red
+    exit 1
 }
+
+& $undoExe
+if ($LASTEXITCODE -ne 0) {
+    Write-Host "[ECHEC] Test d'annulation des gestes echoue (code $LASTEXITCODE)" -ForegroundColor Red
+    exit $LASTEXITCODE
+}
+    }
+
+
 finally {
     Pop-Location
 }
