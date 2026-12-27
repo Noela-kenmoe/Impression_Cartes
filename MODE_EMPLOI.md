@@ -1,22 +1,10 @@
-# Mode d’emploi provisoire
-
-1. Lancez NkRef depuis le dossier du projet.
-2. Faites glisser une image depuis votre dossier vers la planche.
-3. Vous pouvez aussi ouvrir le menu du clic droit.
-4. Choisissez Ajouter une image puis sélectionnez un fichier.
-5. Cliquez sur une image pour la sélectionner.
-6. Faites glisser une image sélectionnée pour la déplacer.
-7. Utilisez la molette pour zoomer.
-8. Ctrl+Z annule le dernier ajout par le sélecteur.
-9. Ctrl+Maj+Z rétablit cet ajout.
-10. Ctrl+S enregistre la planche et Ctrl+O en ouvre une.
-## Aperçu de feuille
-
-Ouvrez le menu du clic droit et choisissez Apercu feuille A4 ou
-Apercu feuille A3. Le schéma affiche les emplacements et les traits de
-coupe. Pour revenir à la planche, choisissez Fermer apercu impression
-dans le même menu. Cet aperçu ne produit pas encore de fichier PNG.
-
-Pour vérifier le projet sous Windows, lancez
-`./scripts/non_regression.ps1` depuis le dossier du dépôt avec Jenga
-et clang++ disponibles. La suite compile NkRef et lance les tests.
+1. Lancez NkRef après compilation.
+2. Ajoutez une image par le menu ou glissez-la depuis l’Explorateur.
+3. Sélectionnez une image et glissez-la pour la déplacer.
+4. Utilisez la molette pour zoomer et D pour dessiner.
+5. Ctrl+Z annule le dernier import et Ctrl+Maj+Z le rétablit.
+6. Dans Image active, cochez Gabarit de carte pour régler ses dimensions et ses exemplaires.
+7. Par clic droit, ouvrez l’aperçu A4 ou A3 pour voir les cartes et les traits de coupe.
+8. Ctrl+S enregistre la planche et Ctrl+O ouvre un fichier .nkref.
+9. Une copie de reprise est écrite toutes les 15 secondes si la planche a changé.
+10. Après un arrêt brutal, choisissez Reprendre au lancement pour retrouver cette copie.

@@ -38,3 +38,25 @@ Le test des traits vérifie aussi l’annulation de gestes à plusieurs points.
 Le script de non-régression compile et exécute les tests de l’équipe.
 La relecture de la demande de fusion par Noela reste à obtenir avant
 la fusion de ces nouveaux changements dans main.
+
+## S4 — Sauvegarde et reprise
+
+Problème — Une coupure peut interrompre la planche ou son écriture. Le
+fichier doit aussi conserver le gabarit et le nombre d’exemplaires.
+
+Options — Écrire à chaque geste, ou écrire une copie périodique lorsque la
+planche a changé. Une écriture directe risquerait de laisser une copie
+incomplète.
+
+Choix — Écrire une copie de reprise toutes les 15 secondes dans un fichier
+temporaire, puis remplacer la copie précédente. Enregistrer les nouveaux
+champs dans NKRF v2 et conserver la lecture de v1.
+
+Raison — Cette fréquence limite les écritures et la perte possible entre
+deux copies. Le remplacement conserve la copie précédente si l’écriture
+du temporaire échoue. Une sauvegarde manuelle réussie retire la copie.
+
+Vérification — Sur Windows, une instance de test avec un chemin de reprise
+temporaire a été arrêtée de force après création de sa copie. La réouverture
+a conservé l’image importée. Cette vérification ne remplace pas une séance
+manuelle avec l’artiste ni la relecture de Noela.

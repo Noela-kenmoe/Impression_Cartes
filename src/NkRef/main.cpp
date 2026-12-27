@@ -612,6 +612,15 @@ int nkmain(const NkEntryState &state) {
 
 	// ── La planche en tant que FICHIER ──────────────────────────────────────
 	NkString boardPath;		 // vide = « sans titre »
+	// Une seule copie de reprise, distincte du fichier choisi par l'artiste.
+	NkString recoveryPath;
+	if (const char *overridePath = env::GetEnvVar("NKREF_RECOVERY_PATH")) {
+		recoveryPath = NkString(overridePath);
+	} else {
+		const NkString appData = NkDirectory::GetAppDataDirectory().ToString();
+		if (!appData.Empty()) recoveryPath = appData + "/nkref-recovery.nkref";
+	}
+	bool recoveryPending = !recoveryPath.Empty() && NkFile::Exists(recoveryPath.CStr());
 	bool boardDirty = false; // l'étoile du titre (indicateur non-enregistré)
 	NkVector<NkString> recents;
 
@@ -1058,7 +1067,7 @@ int nkmain(const NkEntryState &state) {
 
 	// Enregistre la planche à `path`. Sérialisation DÉTERMINISTE : deux
 	// enregistrements de la même planche = mêmes octets (test de round-trip).
-	auto saveBoardTo = [&](const NkString &path) -> bool {
+	auto serializeBoard = [&](NkVector<nk_uint8> &bytes) {
 		NkVector<uint8> out;
 		NkVector<nkref::NkRefFileImage> imgs;
 		for (usize i = 0; i < sources.Size(); ++i) {
@@ -1068,19 +1077,27 @@ int nkmain(const NkEntryState &state) {
 			imgs.PushBack(im);
 		}
 		nkref::NkRefSerialize(out, board, imgs.Data(), view, darkTheme, showGrid);
-		NkVector<nk_uint8> bytes;
 		bytes.Resize(out.Size());
-		for (usize i = 0; i < out.Size(); ++i)
-			bytes[i] = out[i];
+		for (usize i = 0; i < out.Size(); ++i) bytes[i] = out[i];
+	};
+	auto clearRecovery = [&]() {
+		if (!recoveryPath.Empty() && NkFile::Exists(recoveryPath.CStr()))
+			NkFile::Delete(recoveryPath.CStr());
+		recoveryPending = false;
+	};
+	auto saveBoardTo = [&](const NkString &path) -> bool {
+		NkVector<nk_uint8> bytes;
+		serializeBoard(bytes);
 		if (!NkFile::WriteAllBytes(path.CStr(), bytes)) {
 			logger.Warn("[NkRef] ecriture impossible : %s", path.CStr());
 			return false;
 		}
 		boardPath = path;
 		boardDirty = false;
+		if (!recoveryPending) clearRecovery();
 		titleCooldown = 0;
 		addRecent(path);
-		NkPrintfSortie("[NkRef] planche enregistree -> %s (%u octets)\n", path.CStr(), (unsigned)out.Size());
+		NkPrintfSortie("[NkRef] planche enregistree -> %s (%u octets)\n", path.CStr(), (unsigned)bytes.Size());
 		return true;
 	};
 
@@ -1108,13 +1125,14 @@ int nkmain(const NkEntryState &state) {
 		board.active = -1;
 	};
 
-	auto openBoardFrom = [&](const NkString &path) -> bool {
+	auto openBoardFrom = [&](const NkString &path, bool fromRecovery = false) -> bool {
 		NkVector<nk_uint8> bytes = NkFile::ReadAllBytes(path.CStr());
 		NkVector<nkref::NkRefLoadedItem> items;
 		NkVector<nkref::NkRefStroke> strokes;
 		nkref::NkRefView loadedView;
 		bool loadedDark = darkTheme;
 		bool loadedGrid = showGrid;
+		uint32 loadedPaperFormat = 0;
 		// Deux échecs très différents portaient le MÊME avis, « format ? ».
 		// Un testeur l'a signalé sur un récent : le message accusait le format
 		// alors que le fichier avait simplement été déplacé. Nommer la cause
@@ -1127,7 +1145,7 @@ int nkmain(const NkEntryState &state) {
 			return false; // la planche courante n'est PAS touchée
 		}
 		if (!nkref::NkRefDeserialize(bytes.Data(), (usize)bytes.Size(), items, strokes, loadedView, loadedDark,
-									 loadedGrid)) {
+									 loadedGrid, &loadedPaperFormat)) {
 			logger.Warn("[NkRef] ce fichier n'est pas une planche NkRef : %s", path.CStr());
 			NkSnprintf(loadFailWhy, sizeof(loadFailWhy), "pas une planche");
 			++loadFailCount;
@@ -1160,15 +1178,18 @@ int nkmain(const NkEntryState &state) {
 		board.strokes = traits::NkMove(strokes);
 		view = loadedView;
 		showGrid = loadedGrid;
+		board.paperFormat = loadedPaperFormat;
+		printSheet.format = loadedPaperFormat ? austin::PaperFormat::A3 : austin::PaperFormat::A4;
 		if (loadedDark != darkTheme) {
 			darkTheme = loadedDark;
 			th = darkTheme ? MakeDarkColors() : MakeLightColors();
 			ApplyGuiTheme(gui, darkTheme);
 		}
-		boardPath = path;
-		boardDirty = false;
+		if (!fromRecovery && !recoveryPending) clearRecovery();
+		boardPath = fromRecovery ? NkString() : path;
+		boardDirty = fromRecovery;
 		titleCooldown = 0;
-		addRecent(path);
+		if (!fromRecovery) addRecent(path);
 		NkPrintfSortie("[NkRef] planche ouverte <- %s (%u images)\n", path.CStr(), (unsigned)board.items.Size());
 		return true;
 	};
@@ -1209,6 +1230,9 @@ int nkmain(const NkEntryState &state) {
 	};
 	auto doNew = [&]() {
 		clearBoard();
+		board.paperFormat = 0;
+		printSheet.format = austin::PaperFormat::A4;
+		if (!recoveryPending) clearRecovery();
 		view.Reset();
 		boardPath = NkString();
 		boardDirty = false;
@@ -1707,6 +1731,25 @@ int nkmain(const NkEntryState &state) {
 						boardDirty = true;
 					if (nkgui::Checkbox(gui, "Miroir Y (Y)", it.mirrorY))
 						boardDirty = true;
+					if (nkgui::Checkbox(gui, "Gabarit de carte", it.hasCardTemplate))
+						boardDirty = true;
+					if (it.hasCardTemplate) {
+						CardTemplate &c = it.cardTemplate;
+						float32 w = (float32)c.trimW_mm, h = (float32)c.trimH_mm;
+						float32 bleed = (float32)c.bleed_mm, safe = (float32)c.safe_mm;
+						float32 copies = (float32)c.copies;
+						bool changed = false;
+						changed |= nkgui::SliderFloat(gui, "Largeur carte (mm)", w, 10.0f, 300.0f);
+						changed |= nkgui::SliderFloat(gui, "Hauteur carte (mm)", h, 10.0f, 400.0f);
+						changed |= nkgui::SliderFloat(gui, "Fond perdu (mm)", bleed, 0.0f, 20.0f);
+						changed |= nkgui::SliderFloat(gui, "Marge sure (mm)", safe, 0.0f, 4.0f);
+						changed |= nkgui::SliderFloat(gui, "Exemplaires", copies, 1.0f, 100.0f);
+						if (changed) {
+							c.trimW_mm = w; c.trimH_mm = h; c.bleed_mm = bleed;
+							c.safe_mm = safe; c.copies = (int)(copies + 0.5f);
+							boardDirty = true;
+						}
+					}
 					if (nkgui::Button(gui, "Supprimer (Suppr)"))
 						removeSelected();
 				} else {
@@ -1750,8 +1793,8 @@ int nkmain(const NkEntryState &state) {
 						window.SetAlwaysOnTop(onTop);
 					nkgui::Checkbox(gui, "Mode crayon (D)", penMode);
 					nkgui::Separator(gui);
-					nkgui::Text(gui, "A venir avec le fichier .nkref (Etape 2) :");
-					nkgui::Text(gui, "images embarquees, recents, sauvegarde auto.");
+					nkgui::Text(gui, "Sauvegarde automatique :");
+					nkgui::Text(gui, "Copie de reprise toutes les 15 secondes.");
 				} else if (settingsTab == 1) {
 					nkgui::Text(gui, "Prereglages :");
 					if (nkgui::Button(gui, darkTheme ? "[ Sombre - GitHub Dark Pro ]" : "Sombre - GitHub Dark Pro")) {
@@ -1828,11 +1871,13 @@ int nkmain(const NkEntryState &state) {
 				nkgui::Separator(gui);
 				if (nkgui::Button(gui, "Apercu feuille A4")) {
 					printSheet.format = austin::PaperFormat::A4;
+					if (board.paperFormat != 0) { board.paperFormat = 0; boardDirty = true; }
 					printPreview = true;
 					ctxMenuOpen = false;
 				}
 				if (nkgui::Button(gui, "Apercu feuille A3")) {
 					printSheet.format = austin::PaperFormat::A3;
+					if (board.paperFormat != 1) { board.paperFormat = 1; boardDirty = true; }
 					printPreview = true;
 					ctxMenuOpen = false;
 				}
@@ -1969,6 +2014,20 @@ int nkmain(const NkEntryState &state) {
 				}
 			}
 		}
+		// Proposition de reprise avant toute nouvelle écriture automatique.
+		if (recoveryPending && hasGui) {
+			nkgui::SetNextWindowPos(gui, (vp.x - 470.0f) * 0.5f, (vp.y - 180.0f) * 0.5f);
+			nkgui::SetNextWindowSize(gui, 470.0f, 180.0f);
+			if (nkgui::Begin(gui, "Reprise de la planche", nullptr, nkgui::NkGuiWindowFlags::NoCollapse)) {
+				nkgui::Text(gui, "Une copie de reprise est disponible.");
+				if (nkgui::Button(gui, "Reprendre")) {
+					if (openBoardFrom(recoveryPath, true)) recoveryPending = false;
+				}
+				gui.SameLine();
+				if (nkgui::Button(gui, "Ignorer la copie")) clearRecovery();
+			}
+			nkgui::EndWindow(gui);
+		}
 		// ── Fermer sans perdre : toute demande de sortie passe par ici ──────
 		//
 		// Retour d'usage du 14/09 : « Fermer NkRef ne ferme rien », puis
@@ -1997,8 +2056,10 @@ int nkmain(const NkEntryState &state) {
 							demandeFermeture = false;
 					}
 					gui.SameLine();
-					if (nkgui::Button(gui, "Fermer sans enregistrer"))
+					if (nkgui::Button(gui, "Fermer sans enregistrer")) {
+						clearRecovery();
 						running = false;
+					}
 					gui.SameLine();
 					if (nkgui::Button(gui, "Annuler"))
 						demandeFermeture = false;
@@ -2270,9 +2331,13 @@ int nkmain(const NkEntryState &state) {
 			const NkColor2D paper{255, 255, 255, 255}, line{30, 60, 90, 255};
 			r.DrawFilledRect({x, y, w, h}, paper);
 			CardTemplate templateCard;
+			const bool custom = board.active >= 0 && board.active < (int32)board.items.Size()
+				&& board.items[(usize)board.active].hasCardTemplate;
+			if (custom) templateCard = board.items[(usize)board.active].cardTemplate;
 			austin::PrintCard card = austin::FromTemplate(templateCard);
-			card.copies = printSheet.Capacity(card);
-			for (int i = 0; i < card.copies; ++i) {
+			const int capacity = printSheet.Capacity(card);
+			if (!custom) card.copies = capacity;
+			for (int i = 0; i < card.copies && i < capacity; ++i) {
 				int page = 0;
 				austin::PrintRect trim{}, bleed{};
 				if (!printSheet.Place(card, i, page, trim, bleed)) continue;
@@ -2391,6 +2456,35 @@ int nkmain(const NkEntryState &state) {
 			window.SetTitle(windowTitle); // barre des tâches / Alt+Tab
 			titleCooldown = 15;
 		}
+
+		// Écrire d'abord à côté de la copie précédente. Le remplacement ne se
+		// fait qu'après une écriture complète, pour garder la dernière copie
+		// valide si le processus s'arrête pendant la sérialisation.
+		static float32 recoveryElapsed = 0.0f;
+		if (boardDirty && !recoveryPending && !recoveryPath.Empty()) {
+			recoveryElapsed += dt;
+			if (recoveryElapsed >= 15.0f) {
+				recoveryElapsed = 0.0f;
+				NkVector<nk_uint8> bytes;
+				serializeBoard(bytes);
+				NkString temporary = recoveryPath + ".tmp";
+				bool written = NkFile::WriteAllBytes(temporary.CStr(), bytes);
+#if defined(NKENTSEU_PLATFORM_WINDOWS)
+				if (written) {
+					wchar_t src[2048], dst[2048];
+					const int a = MultiByteToWideChar(CP_UTF8, 0, temporary.CStr(), -1, src, 2048);
+					const int b = MultiByteToWideChar(CP_UTF8, 0, recoveryPath.CStr(), -1, dst, 2048);
+					written = a && b && MoveFileExW(src, dst, MOVEFILE_REPLACE_EXISTING | MOVEFILE_WRITE_THROUGH);
+				}
+#else
+				if (written) written = NkFile::Move(temporary.CStr(), recoveryPath.CStr());
+#endif
+				if (!written) {
+					NkFile::Delete(temporary.CStr());
+					logger.Warn("[NkRef] copie de reprise impossible : %s", recoveryPath.CStr());
+				}
+			}
+		} else recoveryElapsed = 0.0f;
 
 		// ── Crochets d'agent : capture et sortie à la frame demandée ────────
 		++agentFrame;

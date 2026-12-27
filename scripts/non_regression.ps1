@@ -75,7 +75,7 @@ try {
         if ($LASTEXITCODE -ne 0) { throw ('Test échoué : ' + $test.Name) }
     }
 
-    # Vérification de l'import, son annulation/rétablissement et NKRF v1.
+    # Vérification de l’import, son annulation/rétablissement et de la lecture NKRF v1 en v2.
     $exePath = Join-Path $root 'Build/Bin/Debug-Windows/NkRef/NkRef.exe'
     $testData = Join-Path $testDir 'import'
     [void][IO.Directory]::CreateDirectory($testData)
@@ -105,6 +105,7 @@ try {
         $info.UseShellExecute = $false
         $info.CreateNoWindow = $true
         $info.EnvironmentVariables['NK_FENETRE_CACHEE'] = '1'
+        $info.EnvironmentVariables['NKREF_RECOVERY_PATH'] = (Join-Path $testDir 'recovery.nkref')
         $info.EnvironmentVariables['NK_AGENT_EXIT'] = '30'
         foreach ($key in $Settings.Keys) { $info.EnvironmentVariables[$key] = $Settings[$key] }
         $process = [Diagnostics.Process]::Start($info)
@@ -121,7 +122,7 @@ try {
         if ($bytes.Length -lt 32 -or [Text.Encoding]::ASCII.GetString($bytes,0,4) -ne 'NKRF') {
             throw 'Signature NKRF invalide.'
         }
-        if ([BitConverter]::ToUInt32($bytes,4) -ne 1) { throw 'Version NKRF inattendue.' }
+        if ([BitConverter]::ToUInt32($bytes,4) -ne 2) { throw 'Version NKRF inattendue.' }
         if ([BitConverter]::ToUInt32($bytes,24) -ne $ExpectedCount) { throw 'Nombre images inattendu.' }
     }
 
@@ -148,11 +149,18 @@ try {
     Assert-NkRefBoard $savedPath 1
     Invoke-NkRefSession $exePath @{ NK_AGENT_OPEN = ('5:' + $oldPath); NK_AGENT_SAVEAS = ('12:' + $roundPath) }
     Assert-NkRefBoard $roundPath 1
-    if ([Convert]::ToBase64String([IO.File]::ReadAllBytes($oldPath)) -ne
-        [Convert]::ToBase64String([IO.File]::ReadAllBytes($roundPath))) {
-        throw 'La planche NKRF v1 a changé après lecture et sauvegarde.'
+    $oldBytes = [IO.File]::ReadAllBytes($oldPath)
+    $newBytes = [IO.File]::ReadAllBytes($roundPath)
+    # Le contenu v1 après l'en-tête reste identique. L'extension v2
+    # contient le nombre de gabarits et un gabarit désactivé par image.
+    if ($newBytes.Length -ne $oldBytes.Length + 61 -or
+        [Convert]::ToBase64String($oldBytes,8,$oldBytes.Length-8) -ne
+        [Convert]::ToBase64String($newBytes,8,$oldBytes.Length-8) -or
+        [BitConverter]::ToUInt32($newBytes,$oldBytes.Length) -ne 1 -or
+        $newBytes[$oldBytes.Length+4] -ne 0) {
+        throw 'Conversion v1 vers v2 incorrecte.'
     }
-    Write-Output 'Réussite : import, annulation, rétablissement, glisser-déposer et NKRF v1.'
+    Write-Output 'Réussite : import, annulation, rétablissement, glisser-déposer et conversion NKRF v1 vers v2.'
     Write-Output 'Tous les tests ont été compilés et exécutés par scripts/non_regression.ps1.'
 } finally {
     $env:PATH = $originalPath
