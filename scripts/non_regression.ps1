@@ -72,6 +72,29 @@ if ($LASTEXITCODE -ne 0) {
     Write-Host "[ECHEC] Test d'annulation des gestes echoue (code $LASTEXITCODE)" -ForegroundColor Red
     exit $LASTEXITCODE
 }
+     # --- TestNkRefSave (sauvegarde / reouverture NKRF + gabarit CardTemplate) ---
+     $repoRoot = Split-Path -Parent $PSScriptRoot
+       $saveTestDir = Join-Path $repoRoot "tests\TestNkRefSave"
+
+    if ($LASTEXITCODE -ne 0) {
+        throw "Echec de compilation de TestNkRefSave (code $LASTEXITCODE)"
+    }
+
+    $saveExe = Get-ChildItem -Path (Join-Path $saveTestDir "Build") -Recurse -Filter "TestSauvegde.exe" -ErrorAction SilentlyContinue |
+        Select-Object -First 1 -ExpandProperty FullName
+
+    if (-not $saveExe) {
+        throw "TestSauvegde.exe introuvable sous tests\TestNkRefSave\Build"
+    }
+
+    $output = & $saveExe 2>&1
+    $exitCode = $LASTEXITCODE
+    $output | ForEach-Object { Write-Host $_ }
+
+    if ($exitCode -ne 0) {
+        throw "TestNkRefSave a echoue (code $exitCode)"
+    }
+
     }
 
 

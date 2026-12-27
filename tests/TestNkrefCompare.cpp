@@ -3,9 +3,9 @@
 #include <cstdint>
 #include <cstdlib>
 
-#include "src/NkRef/NkRefBoard.h"
-#include "src/NkRef/NkRefView.h"
-#include "src/NkRef/NkRefFile.h"
+#include "../src/NkRef/NkRefBoard.h"
+#include "../src/NkRef/NkRefView.h"
+#include "../src/NkRef/NkRefFile.h"
 
 namespace {
 
