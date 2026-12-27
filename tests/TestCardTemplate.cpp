@@ -8,7 +8,7 @@
  convertir chaque zone en pixels réels pour l'impression
  */
 #include <stdio.h>
-#include "CardTemplate.h"
+#include "NkRef/CardTemplate.h"
 
 static bool ApproxEqual(double a, double b, double eps = 0.0001) {
     double diff = a - b ;

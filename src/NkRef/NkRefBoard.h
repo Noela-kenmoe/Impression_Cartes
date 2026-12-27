@@ -16,6 +16,7 @@
 //    glue applique le même mouvement à son tableau (Swap/RemoveAt renvoyés).
 // ============================================================================
 
+#include "NkRef/CardTemplate.h"
 #include "NKMath/NKMath.h"
 #include "NKContainers/Sequential/NkVector.h"
 #include "NKContainers/String/NkString.h"
@@ -41,6 +42,8 @@ namespace nkref {
 			uint32 texW = 0; ///< taille native de l'image (pixels source)
 			uint32 texH = 0;
 			bool selected = false;
+			bool hasCardTemplate = false;
+			CardTemplate cardTemplate;
 			NkString sourcePath; ///< vide = collée du presse-papiers (Étape 2 : octets embarqués)
 	};
 
@@ -56,6 +59,7 @@ namespace nkref {
 
 	class NkRefBoard {
 		public:
+			uint32 paperFormat = 0; // 0 = A4, 1 = A3
 			NkVector<NkRefItem> items; ///< ordre = profondeur (dernier = dessus)
 			NkVector<NkRefStroke> strokes; ///< annotations crayon, par-dessus les images
 

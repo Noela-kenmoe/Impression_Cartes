@@ -103,3 +103,14 @@ NK_AGENT_EXIT=30 ./Build/Bin/Debug-Windows/NkRef/NkRef.exe
 - Le compilateur : celui de **NKCode 1.7.1**.
 - NkRef : la version 0.3.1 (<https://github.com/Rihen-Universe/NkRef-Releases>), plus les corrections qui ont suivi
   (une planche glissée dans la fenêtre s'ouvre) et le retrait de la bibliothèque standard.
+
+## Vérification de non-régression
+
+Depuis la racine du dépôt, lancez scripts/non_regression.ps1 dans PowerShell.
+Le script utilise Jenga et clang++ de NKCode 1.7.1 pour compiler NkRef, compiler
+les tests C++ et lancer toute la suite. Il vérifie aussi l’import, son annulation
+et son rétablissement, le glisser-déposer et la compatibilité NKRF v1.
+
+La description des fichiers créés et des choix de l’équipe figure dans
+docs/ROLE_DES_FICHIERS.md. Ce registre précise quelles pièces soutiennent
+les jalons et lesquelles sont des aides d’organisation.

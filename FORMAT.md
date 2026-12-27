@@ -1,3 +1,4 @@
+
 # Format de fichier `.nkref` (NKRF)
 
 Ce document décrit la structure binaire d’une planche enregistrée au format `.nkref`, la gestion du numéro de version pour la rétrocompatibilité, ainsi que ce qui est conservé ou perdu lors d’un cycle d’enregistrement et de réouverture (*round-trip*).
