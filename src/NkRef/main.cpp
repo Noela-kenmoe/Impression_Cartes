@@ -68,6 +68,7 @@
 #include "NkRef/NkRefView.h"
 #include "NkRef/NkRefBoard.h"
 #include "NkRef/NkRefFile.h"
+#include "NkRef/NkRefRecovery.h"
 
 // (01/12/2026) Plus aucune bibliothèque standard dans NkRef : le dépôt de départ du projet de décembre d'AN 2
 // impose « aucune bibliothèque standard, nulle part ». Les trois en-têtes d'avant, gardés pour mémoire :
@@ -609,6 +610,33 @@ int nkmain(const NkEntryState &state) {
 	// que le .nkref embarque : l'affichage peut être réduit, les données non.
 	NkVector<NkVector<uint8>> sources;
 	auto &alloc = memory::NkGetDefaultAllocator();
+
+
+// Initialisation juste apres board / view :
+nkref::RecoveryConfig recoveryCfg;
+nkref::RecoveryInit(recoveryCfg, 250);
+
+NkVector<nkref::NkRefLoadedItem> recoveredItems;
+bool recoveredShowGrid = true;
+uint32 recoveredPaperFormat = 0;
+
+if (nkref::RecoveryRestoreIfPresent(recoveryCfg, recoveredItems, board.strokes,
+                                    view, recoveredShowGrid, &recoveredPaperFormat)) {
+    // Reconstruis les textures/items depuis recoveredItems comme le fait deja l'ouverture .nkref
+    // puis affiche la trace attendue par TestNkRefRecovery.sh :
+    // [NkRef] reprise automatique <- <chemin>
+}
+
+// Apres un geste (drop, zoom, import, trait) :
+nkref::RecoveryMarkDirty(recoveryCfg);
+nkref::RecoveryTick(recoveryCfg, board,images, view, darkTheme, showGrid, encodedImages);
+
+// Dans la boucle principale :
+nkref::RecoveryTick(recoveryCfg, board, view, darkTheme, showGrid, encodedImages, false);
+
+// A l'enregistrement explicite ou fermeture propre :
+nkref::RecoveryClear(recoveryCfg);
+
 
 	// ── La planche en tant que FICHIER ──────────────────────────────────────
 	NkString boardPath;		 // vide = « sans titre »
