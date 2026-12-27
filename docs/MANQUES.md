@@ -29,3 +29,10 @@
 ### Manque 5 : Aucun export PNG à 300 DPI indépendant du zoom
 - **Dans l’interface actuelle :** L’interface ne possède aucun bouton d’export haute résolution. L’affichage dépend uniquement du zoom courant de la fenêtre (`Glisser le fond = fenetre`).
 - **Contournement actuel & mesure :** Le seul moyen de récupérer un fichier image est de faire une capture d’écran système (3 gestes : raccourci capture, sélection de zone, enregistrement), ce qui produit une image à la résolution de l’écran (~96 DPI au lieu de 300 DPI) et fausse complètement les dimensions en millimètres à l’impression.
+
+## Prise en main complémentaire
+
+Austin a également décrit sa prise en main comme étudiant du binôme.
+Son déroulement et les limites de ses mesures figurent dans
+docs/prise-en-main-austin.md. Cette observation personnelle complète
+les informations de la séance indiquée plus haut.

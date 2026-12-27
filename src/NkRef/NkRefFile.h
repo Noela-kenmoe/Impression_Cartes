@@ -53,6 +53,9 @@ namespace nkref {
 		inline void PutF32(NkVector<uint8> &out, float32 v) {
 			PutBytes(out, &v, 4);
 		}
+		inline void PutF64(NkVector<uint8> &out, double v) {
+			PutBytes(out, &v, 8);
+		}
 		inline void PutU8(NkVector<uint8> &out, uint8 v) {
 			out.PushBack(v);
 		}
@@ -83,6 +86,11 @@ namespace nkref {
 					Get(&v, 4);
 					return v;
 				}
+				double F64() {
+					double v = 0;
+					Get(&v, 8);
+					return v;
+				}
 				uint8 U8() {
 					uint8 v = 0;
 					Get(&v, 1);
@@ -101,7 +109,7 @@ namespace nkref {
 		PutU8(out, 'K');
 		PutU8(out, 'R');
 		PutU8(out, 'F');
-		PutU32(out, 1u); // version
+		PutU32(out, 2u); // version : extension des gabarits en fin de fichier
 		PutF32(out, view.center.x);
 		PutF32(out, view.center.y);
 		PutF32(out, view.zoom);
@@ -143,6 +151,18 @@ namespace nkref {
 				PutF32(out, st.points[p].y);
 			}
 		}
+		// Extension v2 : un gabarit par image, dans le meme ordre.
+		PutU32(out, (uint32)board.items.Size());
+		for (usize i = 0; i < board.items.Size(); ++i) {
+			const NkRefItem &it = board.items[i];
+			const CardTemplate &c = it.cardTemplate;
+			PutU8(out, it.hasCardTemplate ? 1 : 0);
+			PutF64(out, c.originX_mm); PutF64(out, c.originY_mm);
+			PutF64(out, c.trimW_mm); PutF64(out, c.trimH_mm);
+			PutF64(out, c.bleed_mm); PutF64(out, c.safe_mm);
+			PutU32(out, (uint32)c.copies);
+		}
+		PutU32(out, board.paperFormat);
 	}
 
 	/// Item désérialisé : le modèle + ses octets source (à re-décoder en
@@ -156,14 +176,14 @@ namespace nkref {
 	/// dans ce cas, ne rien toucher à la planche courante.
 	inline bool NkRefDeserialize(const uint8 *data, usize size, NkVector<NkRefLoadedItem> &outItems,
 								 NkVector<NkRefStroke> &outStrokes, NkRefView &outView, bool &outDark,
-								 bool &outShowGrid) {
+								 bool &outShowGrid, uint32 *outPaperFormat = nullptr) {
 		using namespace detail;
 		Reader r{data, size, 0, true};
 		uint8 m0 = r.U8(), m1 = r.U8(), m2 = r.U8(), m3 = r.U8();
 		if (!r.ok || m0 != 'N' || m1 != 'K' || m2 != 'R' || m3 != 'F')
 			return false;
 		const uint32 version = r.U32();
-		if (!r.ok || version != 1u)
+		if (!r.ok || (version != 1u && version != 2u))
 			return false;
 		outView.center.x = r.F32();
 		outView.center.y = r.F32();
@@ -218,6 +238,34 @@ namespace nkref {
 			}
 			outStrokes.PushBack(nkentseu::traits::NkMove(st));
 		}
+
+		if (version == 2u) {
+			const uint32 count = r.U32();
+			if (!r.ok || count != nItems) return false;
+			for (uint32 i = 0; i < count; ++i) {
+				NkRefLoadedItem &li = outItems[i];
+				const uint8 enabled = r.U8();
+				CardTemplate &c = li.item.cardTemplate;
+				c.originX_mm = r.F64(); c.originY_mm = r.F64();
+				c.trimW_mm = r.F64(); c.trimH_mm = r.F64();
+				c.bleed_mm = r.F64(); c.safe_mm = r.F64();
+				const uint32 copies = r.U32();
+				if (!r.ok || enabled > 1 || !(c.trimW_mm > 0 && c.trimW_mm <= 1000 &&
+				    c.trimH_mm > 0 && c.trimH_mm <= 1000 && c.bleed_mm >= 0 && c.bleed_mm <= 100 &&
+				    c.safe_mm >= 0 && c.safe_mm * 2 < c.trimW_mm && c.safe_mm * 2 < c.trimH_mm) ||
+				    !(c.originX_mm >= -10000 && c.originX_mm <= 10000 &&
+				      c.originY_mm >= -10000 && c.originY_mm <= 10000) || copies < 1 || copies > 10000)
+					return false;
+				li.item.hasCardTemplate = enabled != 0;
+				c.copies = (int)copies;
+			}
+		}
+		uint32 paperFormat = 0;
+		if (version == 2u) {
+			paperFormat = r.U32();
+			if (!r.ok || paperFormat > 1) return false;
+		}
+		if (outPaperFormat) *outPaperFormat = paperFormat;
 		return r.ok;
 	}
 
